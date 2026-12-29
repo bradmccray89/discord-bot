@@ -6,6 +6,8 @@ const {
 	joinVoiceChannel,
 	VoiceConnectionStatus,
 } = require('@discordjs/voice');
+const leaveIfStuck = require('../lib/leave-if-stuck.js');
+const voices = require('../lib/voices.js');
 
 module.exports = {
 	usesVoice: true,
@@ -22,6 +24,11 @@ module.exports = {
 		}
 		console.log('cocaine command triggered', interaction.member.voice.channel);
 		var userChannel = interaction.member.voice.channel;
+		if (voices.staysIn(userChannel)) {
+			await voices.play(userChannel, 'cocaine');
+			await interaction.reply('Playing Theo Von.');
+			return;
+		}
 		var fileName = './audio_clips/cocaine.mp3';
 		var resource = createAudioResource(fileName);
 		playYodaIntro(resource);
@@ -32,7 +39,9 @@ module.exports = {
 					channelId: userChannel.id,
 					guildId: userChannel.guild.id,
 					adapterCreator: userChannel.guild.voiceAdapterCreator,
+					group: 'Yoda',
 				});
+				leaveIfStuck(connection, '/cocaine');
 				connection.once(VoiceConnectionStatus.Ready, async () => {
 					const player = createAudioPlayer();
 					yoda.talking = true;

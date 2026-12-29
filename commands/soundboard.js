@@ -22,8 +22,8 @@ const {
 } = require('../lib/clips.js');
 const favorites = require('../lib/favorites.js');
 const intros = require('../lib/intros.js');
-const player = require('../lib/soundboard-player.js');
 const UserError = require('../lib/user-error.js');
+const voices = require('../lib/voices.js');
 
 const PER_ROW = 5;
 const PER_PAGE = 15; // Discord allows 5 rows, and 2 are used for controls
@@ -135,18 +135,18 @@ const actions = {
 		board.page = 0;
 	},
 
-	stop: (interaction) => void player.stop(interaction.guildId),
+	stop: (interaction) => void voices.stop(interaction.member.voice.channel),
 
 	async favorite(interaction, board, clipId) {
 		await favorites.toggleFavorite(interaction.user.id, clipId);
 	},
 
-	async play(interaction, board, clipId, yoda) {
+	async play(interaction, board, clipId) {
 		const clip = getClip(clipId);
 		if (!clip) return 'That sound was deleted.';
 		const { channel } = interaction.member.voice;
 		if (!channel) return 'Join a voice channel first.';
-		await player.play(channel, clipId, yoda);
+		await voices.play(channel, clipId);
 		board.last = clipId;
 		return `▶ ${escapeMarkdown(label(clip))}`;
 	},
@@ -202,7 +202,7 @@ module.exports = {
 	},
 
 	// Handles the board's buttons and its search box
-	async component(interaction, yoda) {
+	async component(interaction) {
 		const [, action, ...rest] = interaction.customId.split(':');
 		const board = boardFor(interaction.user.id);
 		if (action === 'search' && interaction.isButton()) {
@@ -210,7 +210,7 @@ module.exports = {
 		}
 		await interaction.deferUpdate();
 		const status = await attempt(() =>
-			actions[action](interaction, board, rest.join(':'), yoda)
+			actions[action](interaction, board, rest.join(':'))
 		);
 		await interaction.editReply(render(interaction.user.id, status));
 	},

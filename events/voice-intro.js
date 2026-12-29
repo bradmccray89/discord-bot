@@ -9,6 +9,8 @@ const {
 const { clipPath } = require('../lib/clips.js');
 const defaultIntros = require('../lib/default-intros.js');
 const { getIntro } = require('../lib/intros.js');
+const leaveIfStuck = require('../lib/leave-if-stuck.js');
+const voices = require('../lib/voices.js');
 
 module.exports = {
 	name: 'voice-intro',
@@ -33,7 +35,11 @@ module.exports = {
 				});
 			}
 
-			if (clip) {
+			if (clip && voices.staysIn(newUserChannel)) {
+				voices
+					.play(newUserChannel, clip)
+					.catch((error) => console.error('Intro:', error.message));
+			} else if (clip) {
 				const resource = createAudioResource(await clipPath(clip));
 				playYodaIntro(resource);
 			}
@@ -82,10 +88,13 @@ module.exports = {
 					channelId: newUserChannel.id,
 					guildId: newUserChannel.guild.id,
 					adapterCreator: newUserChannel.guild.voiceAdapterCreator,
+					group: 'Yoda',
 				});
+				leaveIfStuck(connection, 'Intro');
 				connection.once(VoiceConnectionStatus.Ready, async () => {
 					const player = createAudioPlayer();
 					yoda.talking = true;
+					console.log(`Playing intro ${clip} in ${newUserChannel.name}.`);
 					resource.playStream.once(`readable`, () => {
 						player.play(resource);
 					});

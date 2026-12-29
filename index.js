@@ -20,12 +20,14 @@ const fs = require('fs');
 const voiceIntro = require('./events/voice-intro.js');
 const { isEnabledFor } = require('./lib/features.js');
 const intros = require('./lib/intros.js');
-const soundboard = require('./lib/soundboard-player.js');
+const voices = require('./lib/voices.js');
 
 let yoda = {
 	talking: false,
 	volume: 1,
 };
+voices.setup(yoda);
+voices.addBot('Yoda', client);
 
 client.commands = new Collection();
 const commandFiles = fs
@@ -39,6 +41,7 @@ for (const file of commandFiles) {
 
 client.once(Events.ClientReady, () => {
 	console.log('Ready!');
+	client.guilds.cache.forEach(voices.sync);
 });
 
 client.on(Events.InteractionCreate, async (interaction) => {
@@ -71,7 +74,12 @@ client.on(Events.InteractionCreate, async (interaction) => {
 			});
 			return;
 		}
-		if (command.usesVoice) soundboard.release(interaction.guildId);
+		if (
+			command.usesVoice &&
+			!voices.staysIn(interaction.member?.voice.channel)
+		) {
+			voices.reserveYoda(interaction.guild);
+		}
 		await (isCommand
 			? command.execute(interaction, yoda)
 			: command.component(interaction, yoda));
@@ -122,22 +130,44 @@ client.on(Events.VoiceStateUpdate, (oldState, newState) => {
 			yoda.talking = false;
 		}
 	}
-	// Intros come first, so the soundboard gives up the voice connection
+	// Outside of "stay" channels, intros come first and Yoda plays them
 	try {
 		const joined =
 			newState.channelId && newState.channelId !== oldState.channelId;
-		if (joined && !newState.member?.user.bot && intros.getIntro(newState.id)) {
-			soundboard.release(newState.guild.id);
+		if (
+			joined &&
+			!newState.member?.user.bot &&
+			intros.getIntro(newState.id) &&
+			!voices.staysIn(newState.channel)
+		) {
+			voices.reserveYoda(newState.guild);
 		} else {
-			soundboard.releaseIfAlone(newState.guild);
+			voices.sync(newState.guild);
 		}
 	} catch (error) {
-		console.error('Soundboard:', error);
+		console.error('Voices:', error);
 	}
 	voiceIntro.execute(oldState, newState, yoda).catch(console.error);
 });
 
 intros.start();
+
+// Grogu only speaks, covering a second channel when Yoda is in another one.
+// Yoda keeps working without him.
+if (process.env.grogu_token) {
+	const grogu = new Client({
+		intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildVoiceStates],
+	});
+	voices.addBot('Grogu', grogu);
+	grogu.on(Events.Error, (error) => console.error('Grogu:', error.message));
+	grogu.once(Events.ClientReady, () => {
+		console.log('Grogu is ready!');
+		client.guilds.cache.forEach(voices.sync);
+	});
+	grogu
+		.login(process.env.grogu_token)
+		.catch((error) => console.error('Grogu could not log in:', error.message));
+}
 
 // This is the token used by heroku on production. Can change to local token for testing if needed.
 client.login(token);
