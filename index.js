@@ -5,6 +5,7 @@ const {
 	Events,
 	GatewayIntentBits,
 	MessageFlags,
+	Partials,
 } = require('discord.js');
 const client = new Client({
 	intents: [
@@ -14,6 +15,8 @@ const client = new Client({
 		GatewayIntentBits.GuildMessages,
 		GatewayIntentBits.DirectMessages,
 	],
+	// Without this, discord.js ignores direct messages
+	partials: [Partials.Channel],
 });
 const token = process.env.token || require('./environment.json').token;
 const fs = require('fs');
