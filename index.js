@@ -18,6 +18,7 @@ const client = new Client({
 const token = process.env.token || require('./environment.json').token;
 const fs = require('fs');
 const voiceIntro = require('./events/voice-intro.js');
+const intros = require('./lib/intros.js');
 
 let yoda = {
 	talking: false,
@@ -39,8 +40,14 @@ client.once(Events.ClientReady, () => {
 });
 
 client.on(Events.InteractionCreate, async (interaction) => {
+	if (interaction.isAutocomplete()) {
+		const command = client.commands.get(interaction.commandName);
+		await command?.autocomplete?.(interaction).catch(console.error);
+		return;
+	}
+
 	console.log(
-		`${interaction.user.tag} in #${interaction.channel.name} triggered an interaction.`
+		`${interaction.user.tag} in #${interaction.channel?.name} triggered an interaction.`
 	);
 	if (!interaction.isChatInputCommand()) return;
 
@@ -51,10 +58,16 @@ client.on(Events.InteractionCreate, async (interaction) => {
 	try {
 		await command.execute(interaction, yoda);
 	} catch (error) {
-		await interaction.reply({
+		console.error(error);
+		const message = {
 			content: `There was an error while executing this command! ${error}`,
 			flags: MessageFlags.Ephemeral,
-		});
+		};
+		const answered = interaction.deferred || interaction.replied;
+		await (answered
+			? interaction.followUp(message)
+			: interaction.reply(message)
+		).catch(console.error);
 	}
 });
 
@@ -91,8 +104,10 @@ client.on(Events.VoiceStateUpdate, (oldState, newState) => {
 			yoda.talking = false;
 		}
 	}
-	voiceIntro.execute(oldState, newState, yoda);
+	voiceIntro.execute(oldState, newState, yoda).catch(console.error);
 });
+
+intros.start();
 
 // This is the token used by heroku on production. Can change to local token for testing if needed.
 client.login(token);

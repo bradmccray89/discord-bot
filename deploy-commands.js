@@ -9,9 +9,6 @@ const commandFiles = fs
   .readdirSync('./commands')
   .filter((file) => file.endsWith('.js'));
 
-// Place your client and guild ids here
-const clientId = process.env.clientId;
-const guildId = process.env.guildId;
 const token = process.env.token;
 
 for (const file of commandFiles) {
@@ -25,12 +22,20 @@ const rest = new REST({ version: '10' }).setToken(token);
   try {
     console.log('Started refreshing application (/) commands.');
 
-    await rest.put(Routes.applicationGuildCommands(clientId, guildId), {
-      body: commands,
-    });
+    // The token already identifies the bot and the servers it is in
+    const { id: clientId } = await rest.get(Routes.currentApplication());
+    const guilds = await rest.get(Routes.userGuilds());
+
+    for (const guild of guilds) {
+      await rest.put(Routes.applicationGuildCommands(clientId, guild.id), {
+        body: commands,
+      });
+      console.log(`Updated ${guild.name}.`);
+    }
 
     console.log('Successfully reloaded application (/) commands.');
   } catch (error) {
     console.error(error);
+    process.exitCode = 1;
   }
 })();

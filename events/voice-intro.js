@@ -6,6 +6,9 @@ const {
 	joinVoiceChannel,
 	VoiceConnectionStatus,
 } = require('@discordjs/voice');
+const { clipPath } = require('../lib/clips.js');
+const defaultIntros = require('../lib/default-intros.js');
+const { getIntro } = require('../lib/intros.js');
 
 module.exports = {
 	name: 'voice-intro',
@@ -13,74 +16,25 @@ module.exports = {
 	async execute(oldState, newState, yoda) {
 		let newUserChannel = newState.channel;
 		let oldUserChannel = oldState.channel;
-		var userName = '';
-		var fileName = '';
+		const isBot = (newState.member ?? oldState.member)?.user.bot;
+		const userName = isBot
+			? ''
+			: defaultIntros[newState.id]?.name ?? 'A random user';
+		let clip = isBot ? null : getIntro(newState.id);
 
-		switch (newState.id) {
-			case '661772640783958052':
-				userName = 'Julian';
-				fileName = './audio_clips/exposed.mp3';
-				break;
-			case '707469106873368658':
-				userName = 'Liam';
-				fileName = './audio_clips/beaners.mp3';
-				break;
-			case '318992296181891072':
-				userName = 'Brandon';
-				fileName = './audio_clips/cocaine.mp3';
-				break;
-			case '661775904799850531':
-				userName = 'Jacob';
-				fileName = './audio_clips/america.mp3';
-				break;
-			case '770817649189191682': // This is Yoda (BOT).
-				break;
-			case '708097772586401812':
-				userName = 'Paige';
-				fileName = './audio_clips/fresh_meat.mp3';
-				break;
-			case '762503812694540309':
-				userName = 'Gavin';
-				fileName = './audio_clips/everyday_im_strugglin.mp3';
-				break;
-			case '316592946973638657':
-				userName = 'FattyB';
-				fileName = './audio_clips/peter_griffin_uhoh.mp3';
-				break;
-			case '161943929665748992':
-				userName = 'Corey';
-				break;
-			case '777003750246055969':
-				userName = 'Andrew B.';
-				fileName = './audio_clips/im_joe_bidens_husband.mp3';
-				break;
-			case '302988754124013568':
-				userName = 'Garrett';
-				fileName = './audio_clips/im_just_pete.mp3';
-				break;
-			case '513550178226274304':
-				userName = 'Jylante';
-				fileName = './audio_clips/cartman_slave_song.mp3';
-				break;
-			case '184405311681986560': // Fredboat
-				break;
-			default:
-				userName = 'A random user';
-				fileName = './audio_clips/tadaah.mp3';
-		}
 		if (newUserChannel !== null && oldUserChannel?.id !== newUserChannel?.id) {
 			const user = newUserChannel.guild.members.cache.get(newState.id);
 			const role = await newUserChannel.guild.roles.fetch('1112428750685081732');
 			for (const member of newUserChannel.members) {
 				member.presence?.activities.forEach((activity) => {
 					if (activity.type === ActivityType.Streaming) {
-						fileName = '';
+						clip = null;
 					}
 				});
 			}
 
-			if (fileName !== '') {
-				const resource = createAudioResource(fileName);
+			if (clip) {
+				const resource = createAudioResource(clipPath(clip));
 				playYodaIntro(resource);
 			}
 
