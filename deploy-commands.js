@@ -1,6 +1,7 @@
 const { REST, Routes } = require('discord.js');
 const fs = require('fs');
 const dotenv = require('dotenv');
+const { isOff, isReleased } = require('./lib/features.js');
 
 dotenv.config();
 
@@ -13,7 +14,13 @@ const token = process.env.token;
 
 for (const file of commandFiles) {
   const command = require(`./commands/${file}`);
-  commands.push(command.data.toJSON());
+  const data = command.data.toJSON();
+  if (command.feature) {
+    if (isOff(command.feature)) continue;
+    // Until it is released, only show the command to server admins
+    if (!isReleased(command.feature)) data.default_member_permissions = '0';
+  }
+  commands.push(data);
 }
 
 const rest = new REST({ version: '10' }).setToken(token);

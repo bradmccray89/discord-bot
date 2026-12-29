@@ -8,6 +8,7 @@ const {
 } = require('@discordjs/voice');
 
 module.exports = {
+	usesVoice: true,
 	data: new SlashCommandBuilder()
 		.setName('cocaine')
 		.setDescription(

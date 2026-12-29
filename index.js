@@ -18,7 +18,9 @@ const client = new Client({
 const token = process.env.token || require('./environment.json').token;
 const fs = require('fs');
 const voiceIntro = require('./events/voice-intro.js');
+const { isEnabledFor } = require('./lib/features.js');
 const intros = require('./lib/intros.js');
+const soundboard = require('./lib/soundboard-player.js');
 
 let yoda = {
 	talking: false,
@@ -49,14 +51,30 @@ client.on(Events.InteractionCreate, async (interaction) => {
 	console.log(
 		`${interaction.user.tag} in #${interaction.channel?.name} triggered an interaction.`
 	);
-	if (!interaction.isChatInputCommand()) return;
+	const isCommand = interaction.isChatInputCommand();
+	if (!isCommand && !interaction.isButton() && !interaction.isModalSubmit()) {
+		return;
+	}
 
-	const command = client.commands.get(interaction.commandName);
+	// Buttons and forms are named "<command>:<action>"
+	const command = client.commands.get(
+		isCommand ? interaction.commandName : interaction.customId.split(':')[0]
+	);
 
 	if (!command) return;
 
 	try {
-		await command.execute(interaction, yoda);
+		if (command.feature && !isEnabledFor(command.feature, interaction.user.id)) {
+			await interaction.reply({
+				content: "This isn't available yet.",
+				flags: MessageFlags.Ephemeral,
+			});
+			return;
+		}
+		if (command.usesVoice) soundboard.release(interaction.guildId);
+		await (isCommand
+			? command.execute(interaction, yoda)
+			: command.component(interaction, yoda));
 	} catch (error) {
 		console.error(error);
 		const message = {
@@ -103,6 +121,18 @@ client.on(Events.VoiceStateUpdate, (oldState, newState) => {
 			// Yoda bot ID
 			yoda.talking = false;
 		}
+	}
+	// Intros come first, so the soundboard gives up the voice connection
+	try {
+		const joined =
+			newState.channelId && newState.channelId !== oldState.channelId;
+		if (joined && !newState.member?.user.bot && intros.getIntro(newState.id)) {
+			soundboard.release(newState.guild.id);
+		} else {
+			soundboard.releaseIfAlone(newState.guild);
+		}
+	} catch (error) {
+		console.error('Soundboard:', error);
 	}
 	voiceIntro.execute(oldState, newState, yoda).catch(console.error);
 });

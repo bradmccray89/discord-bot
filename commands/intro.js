@@ -5,7 +5,7 @@ const {
 	PermissionFlagsBits,
 	SlashCommandBuilder,
 } = require('discord.js');
-const { convertUpload, MAX_SECONDS, UploadError } = require('../lib/audio.js');
+const { convertUpload, MAX_SECONDS } = require('../lib/audio.js');
 const {
 	addUpload,
 	clipsFor,
@@ -16,6 +16,7 @@ const {
 	searchClips,
 } = require('../lib/clips.js');
 const { getIntro, ready, setIntro } = require('../lib/intros.js');
+const UserError = require('../lib/user-error.js');
 
 const userOption = (description) => (option) =>
 	option.setName('user').setDescription(description);
@@ -173,7 +174,7 @@ module.exports = {
 			const whose = isSelf ? 'Your' : `${target}'s`;
 			message = await actions[action](interaction, target, whose);
 		} catch (error) {
-			if (error instanceof UploadError) {
+			if (error instanceof UserError) {
 				message = error.message;
 			} else {
 				console.error(`/intro ${action} failed:`, error.message);
