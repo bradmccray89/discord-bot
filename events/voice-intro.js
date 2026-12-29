@@ -1,10 +1,9 @@
-const fs = require('fs');
+const { ActivityType } = require('discord.js');
 const {
 	createAudioPlayer,
 	createAudioResource,
 	AudioPlayerStatus,
 	joinVoiceChannel,
-	getVoiceConnection,
 	VoiceConnectionStatus,
 } = require('@discordjs/voice');
 
@@ -74,7 +73,7 @@ module.exports = {
 			const role = await newUserChannel.guild.roles.fetch('1112428750685081732');
 			for (const member of newUserChannel.members) {
 				member.presence?.activities.forEach((activity) => {
-					if (activity.type === 'STREAMING') {
+					if (activity.type === ActivityType.Streaming) {
 						fileName = '';
 					}
 				});
@@ -96,8 +95,8 @@ module.exports = {
 				user.presence?.activities.forEach((activity, index) => {
 					userActivity =
 						index === 0
-							? userActivity.concat(activity.type)
-							: userActivity.concat(', ', activity.type);
+							? userActivity.concat(ActivityType[activity.type])
+							: userActivity.concat(', ', ActivityType[activity.type]);
 				});
 
 				console.log(
@@ -130,7 +129,7 @@ module.exports = {
 					guildId: newUserChannel.guild.id,
 					adapterCreator: newUserChannel.guild.voiceAdapterCreator,
 				});
-				connection.on(VoiceConnectionStatus.Ready, async () => {
+				connection.once(VoiceConnectionStatus.Ready, async () => {
 					const player = createAudioPlayer();
 					yoda.talking = true;
 					resource.playStream.once(`readable`, () => {

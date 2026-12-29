@@ -1,4 +1,4 @@
-const { SlashCommandBuilder } = require('@discordjs/builders');
+const { SlashCommandBuilder } = require('discord.js');
 const {
 	createAudioPlayer,
 	createAudioResource,
@@ -32,16 +32,17 @@ module.exports = {
 					guildId: userChannel.guild.id,
 					adapterCreator: userChannel.guild.voiceAdapterCreator,
 				});
-				connection.on(VoiceConnectionStatus.Ready, async () => {
+				connection.once(VoiceConnectionStatus.Ready, async () => {
 					const player = createAudioPlayer();
 					yoda.talking = true;
+					// A reply can only be sent once, so don't do it on every state change
+					interaction.reply('Playing Theo Von.').catch(console.error);
 					resource.playStream.once(`readable`, () => {
 						player.play(resource);
 					});
 					connection.subscribe(player);
 
 					player.on('stateChange', async (oldState, newState) => {
-						interaction.reply('Playing Theo Von.');
 						if (newState.status === AudioPlayerStatus.Idle && limit <= index) {
 							yoda.talking = false;
 							player.stop();
@@ -49,7 +50,9 @@ module.exports = {
 						}
 					});
 					player.on('error', (error) => {
-						interaction.reply('Cannot play audio clip.' + error.message);
+						interaction
+							.followUp('Cannot play audio clip. ' + error.message)
+							.catch(console.error);
 						console.log('error', error.message);
 					});
 				});

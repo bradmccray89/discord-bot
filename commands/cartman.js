@@ -1,5 +1,5 @@
 const { cartman_quotes } = require('../config.json');
-const { SlashCommandBuilder } = require('@discordjs/builders');
+const { SlashCommandBuilder } = require('discord.js');
 
 module.exports = {
 	data: new SlashCommandBuilder()

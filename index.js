@@ -1,20 +1,23 @@
-const { Collection, Client, Intents } = require('discord.js');
+require('dotenv').config();
+const {
+	Client,
+	Collection,
+	Events,
+	GatewayIntentBits,
+	MessageFlags,
+} = require('discord.js');
 const client = new Client({
 	intents: [
-		Intents.FLAGS.GUILDS,
-		Intents.FLAGS.GUILD_VOICE_STATES,
-		Intents.FLAGS.GUILD_PRESENCES,
-		Intents.FLAGS.GUILD_MESSAGES,
-		Intents.FLAGS.DIRECT_MESSAGES,
+		GatewayIntentBits.Guilds,
+		GatewayIntentBits.GuildVoiceStates,
+		GatewayIntentBits.GuildPresences,
+		GatewayIntentBits.GuildMessages,
+		GatewayIntentBits.DirectMessages,
 	],
 });
-const { joinVoiceChannel } = require('@discordjs/voice');
-const dotenv = require('dotenv');
 const token = process.env.token || require('./environment.json').token;
 const fs = require('fs');
 const voiceIntro = require('./events/voice-intro.js');
-
-dotenv.config();
 
 let yoda = {
 	talking: false,
@@ -31,15 +34,15 @@ for (const file of commandFiles) {
 	client.commands.set(command.data.name, command);
 }
 
-client.once('ready', () => {
+client.once(Events.ClientReady, () => {
 	console.log('Ready!');
 });
 
-client.on('interactionCreate', async (interaction) => {
+client.on(Events.InteractionCreate, async (interaction) => {
 	console.log(
 		`${interaction.user.tag} in #${interaction.channel.name} triggered an interaction.`
 	);
-	if (!interaction.isCommand()) return;
+	if (!interaction.isChatInputCommand()) return;
 
 	const command = client.commands.get(interaction.commandName);
 
@@ -50,12 +53,12 @@ client.on('interactionCreate', async (interaction) => {
 	} catch (error) {
 		await interaction.reply({
 			content: `There was an error while executing this command! ${error}`,
-			ephemeral: true,
+			flags: MessageFlags.Ephemeral,
 		});
 	}
 });
 
-client.on('presenceUpdate', (oldMember, newMember) => {
+client.on(Events.PresenceUpdate, (oldMember, newMember) => {
 	// Do something when people start and stop games
 });
 
@@ -80,7 +83,7 @@ client.on('disconnect', () => {
 	yoda.talking = false;
 });
 
-client.on('voiceStateUpdate', (oldState, newState) => {
+client.on(Events.VoiceStateUpdate, (oldState, newState) => {
 	// If Yoda leaves a voice channel set talking to false
 	if (newState.channelId === null && oldState.channelId !== newState.channelId) {
 		if (oldState.id === '770817649189191682') {

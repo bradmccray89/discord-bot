@@ -1,6 +1,6 @@
 const axios = require('axios');
 const he = require('he');
-const { SlashCommandBuilder } = require('@discordjs/builders');
+const { SlashCommandBuilder } = require('discord.js');
 let lastTenInsults = [];
 
 module.exports = {
