@@ -1,8 +1,28 @@
+const { PermissionFlagsBits } = require('discord.js');
 const { chat } = require('../lib/chat.js');
 const { isEnabledFor } = require('../lib/features.js');
 
 const MAX_INPUT = 1500;
-const MAX_REPLY = 2000; // Discord's limit
+
+const cleanName = (name) => name.replace(/[\r\n:]+/g, ' ').trim() || 'Someone';
+
+// Who is asking, and who they @mentioned
+function senderOf(message) {
+	const { author, member, mentions } = message;
+	return {
+		id: author.id,
+		name: cleanName((member ?? author).displayName),
+		isAdmin: Boolean(member?.permissions.has(PermissionFlagsBits.Administrator)),
+		mentioned: [...mentions.users.values()]
+			.filter((user) => !user.bot)
+			.map((user) => ({
+				id: user.id,
+				name: cleanName(
+					(mentions.members?.get(user.id) ?? user).displayName
+				),
+			})),
+	};
+}
 
 // Replies to direct messages, and in servers when someone mentions Yoda or
 // replies to one of his messages
@@ -20,7 +40,7 @@ module.exports = async function yodaChat(message) {
 
 	const send = (content) =>
 		message.reply({
-			content: content.slice(0, MAX_REPLY),
+			content,
 			allowedMentions: { parse: [], repliedUser: true },
 		});
 
@@ -34,14 +54,13 @@ module.exports = async function yodaChat(message) {
 			const original = message.reference?.messageId
 				? await message.fetchReference().catch(() => null)
 				: null;
-			const { displayName } = message.member ?? message.author;
 			const ownName = message.guild?.members.me?.displayName ?? yoda.username;
 			const text = message.cleanContent
 				.replaceAll(`@${ownName}`, '')
 				.trim()
 				.slice(0, MAX_INPUT);
 			reply = await chat(message.channelId, {
-				name: displayName.replace(/[\r\n:]+/g, ' ').trim() || 'Someone',
+				sender: senderOf(message),
 				text: text || '(sent no text)',
 				isDirect,
 				repliedTo: original?.author.id === yoda.id ? original.content : '',
