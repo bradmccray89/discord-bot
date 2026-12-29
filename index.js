@@ -24,6 +24,7 @@ const voiceIntro = require('./events/voice-intro.js');
 const yodaChat = require('./events/yoda-chat.js');
 const { isEnabledFor } = require('./lib/features.js');
 const intros = require('./lib/intros.js');
+const groupStats = require('./lib/group-stats.js');
 const voices = require('./lib/voices.js');
 
 let yoda = {
@@ -103,10 +104,6 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
 client.on(Events.MessageCreate, yodaChat);
 
-client.on(Events.PresenceUpdate, (oldMember, newMember) => {
-	// Do something when people start and stop games
-});
-
 // client.on('message', async (message) => {
 //   const mainVoiceChannel = client.channels.cache.get('701598004171505709'); //'Sexy People Only' in 'Beasts of Gaming'
 
@@ -157,6 +154,7 @@ client.on(Events.VoiceStateUpdate, (oldState, newState) => {
 });
 
 intros.start();
+groupStats.start(client);
 
 // Grogu only speaks, covering a second channel when Yoda is in another one.
 // Yoda keeps working without him.
