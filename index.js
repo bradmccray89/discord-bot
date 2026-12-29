@@ -18,6 +18,7 @@ const client = new Client({
 const token = process.env.token || require('./environment.json').token;
 const fs = require('fs');
 const voiceIntro = require('./events/voice-intro.js');
+const yodaChat = require('./events/yoda-chat.js');
 const { isEnabledFor } = require('./lib/features.js');
 const intros = require('./lib/intros.js');
 const voices = require('./lib/voices.js');
@@ -96,6 +97,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
 		).catch(console.error);
 	}
 });
+
+client.on(Events.MessageCreate, yodaChat);
 
 client.on(Events.PresenceUpdate, (oldMember, newMember) => {
 	// Do something when people start and stop games
