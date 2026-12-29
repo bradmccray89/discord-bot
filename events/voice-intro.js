@@ -34,7 +34,7 @@ module.exports = {
 			}
 
 			if (clip) {
-				const resource = createAudioResource(clipPath(clip));
+				const resource = createAudioResource(await clipPath(clip));
 				playYodaIntro(resource);
 			}
 
