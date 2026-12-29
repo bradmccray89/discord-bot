@@ -6,6 +6,18 @@ const MAX_INPUT = 1500;
 
 const cleanName = (name) => name.replace(/[\r\n:]+/g, ' ').trim() || 'Someone';
 
+// Direct messages don't say whether someone boosts the server, so look it up
+async function isBooster({ author, client, member }) {
+	if (member) return Boolean(member.premiumSinceTimestamp);
+	for (const guild of client.guilds.cache.values()) {
+		const found = await guild.members
+			.fetch({ user: author.id, force: true })
+			.catch(() => null);
+		if (found?.premiumSinceTimestamp) return true;
+	}
+	return false;
+}
+
 // Who is asking, and who they @mentioned
 function senderOf(message) {
 	const { author, member, mentions } = message;
@@ -13,6 +25,7 @@ function senderOf(message) {
 		id: author.id,
 		name: cleanName((member ?? author).displayName),
 		isAdmin: Boolean(member?.permissions.has(PermissionFlagsBits.Administrator)),
+		isBooster: () => isBooster(message),
 		mentioned: [...mentions.users.values()]
 			.filter((user) => !user.bot)
 			.map((user) => ({
