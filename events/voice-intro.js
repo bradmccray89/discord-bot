@@ -35,9 +35,9 @@ module.exports = {
 				});
 			}
 
-			if (clip && voices.staysIn(newUserChannel)) {
+			if (clip && voices.usesPlay(newUserChannel)) {
 				voices
-					.play(newUserChannel, clip)
+					.play(newUserChannel, clip, { isIntro: true })
 					.catch((error) => console.error('Intro:', error.message));
 			} else if (clip) {
 				const resource = createAudioResource(await clipPath(clip));

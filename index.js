@@ -79,10 +79,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
 			});
 			return;
 		}
-		if (
-			command.usesVoice &&
-			!voices.staysIn(interaction.member?.voice.channel)
-		) {
+		const voiceChannel = interaction.member?.voice?.channel;
+		if (command.usesVoice && voiceChannel && !voices.usesPlay(voiceChannel)) {
 			voices.reserveYoda(interaction.guild);
 		}
 		await (isCommand
@@ -133,7 +131,7 @@ client.on(Events.VoiceStateUpdate, (oldState, newState) => {
 			yoda.talking = false;
 		}
 	}
-	// Outside of "stay" channels, intros come first and Yoda plays them
+	// Outside of "stay" channels, intros come first and Yoda plays them if free
 	try {
 		const joined =
 			newState.channelId && newState.channelId !== oldState.channelId;
@@ -141,7 +139,7 @@ client.on(Events.VoiceStateUpdate, (oldState, newState) => {
 			joined &&
 			!newState.member?.user.bot &&
 			intros.getIntro(newState.id) &&
-			!voices.staysIn(newState.channel)
+			!voices.usesPlay(newState.channel)
 		) {
 			voices.reserveYoda(newState.guild);
 		} else {

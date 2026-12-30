@@ -24,7 +24,7 @@ module.exports = {
 		}
 		console.log('cocaine command triggered', interaction.member.voice.channel);
 		var userChannel = interaction.member.voice.channel;
-		if (voices.staysIn(userChannel)) {
+		if (voices.usesPlay(userChannel)) {
 			await voices.play(userChannel, 'cocaine');
 			await interaction.reply('Playing Theo Von.');
 			return;
